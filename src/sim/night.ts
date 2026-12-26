@@ -1,0 +1,22 @@
+// Which nights the player can lure in, and what exactly comes out of the dark.
+import { FACTIONS, MODS, NIGHT_NAMES, TPS, UD, UKey } from './defs.js';
+import type { World } from './world.js';
+export interface NightOpt { f: number; name: string; mod: string; dirs: number[]; list: [UKey, number][]; loot: number[]; pow: number; boss?: UKey; hard: number }
+export interface Spawn { t: number; u: UKey; s: number; dx: number; dy: number; g: number; first?: boolean }
+const budget = (n: number): number => 8 + 6 * n + 1.05 * Math.pow(n, 1.9);
+export function rollNights(w: World): NightOpt[] {
+  const R = w.R, n = w.day, r = w.rng, end = !w.endless && n === R.nights, mid = !w.endless && R.mid && n === Math.ceil(R.nights / 2), bossE = w.endless && n % 5 === 0, fac = R.fac, boss: UKey | undefined = end ? R.boss : mid ? R.mid : bossE ? (['drnohryz', 'zernov', 'mrazouch', 'sopouch'] as UKey[])[(n / 5 - 1) % 4] : undefined;
+  const make = (f: number, mod: string): NightOpt => {
+    const F = FACTIONS[f], m = MODS.find(q => q.id === mod), B = budget(n) * R.pow * w.D.n_ * (m?.pow ?? 1) * (boss ? 0.62 : 1), av = (F.from as readonly (readonly [string, number, number])[]).filter(q => q[1] <= n + (R.pow > 1 ? 1 : 0) + (R.pow > 1.3 ? 1 : 0)), list: [UKey, number][] = []; const main = av[0], rest = av.slice(1); let left = B; const k = Math.min(rest.length, 1 + (n > 2 ? 1 : 0) + (n > 4 ? 1 : 0) + (n > 7 ? 1 : 0)), pool = [...rest], pick: (readonly [string, number, number])[] = []; for (let i = 0; i < k && pool.length; i++) { let s = pool.reduce((a, q) => a + q[2], 0) * r.next(), j = 0; while (j < pool.length - 1 && (s -= pool[j][2]) > 0) j++; pick.push(pool.splice(j, 1)[0]); }
+    for (const p of pick) { const c = UD[p[0]].cost, share = B * (0.52 / Math.max(1, pick.length)) * r.range(0.8, 1.2), q = Math.max(1, Math.round(share / c)); if (q * c > left) continue; list.push([p[0] as UKey, q]); left -= q * c; } list.unshift([main[0] as UKey, Math.max(3, Math.round(left / UD[main[0]].cost))]);
+    const S = w.M.spawns.length, nd = Math.min(S, boss ? S : 1 + (n > 3 && r.next() < 0.6 ? 1 : 0) + (n > 6 && r.next() < 0.6 ? 1 : 0)), o = [...Array(S).keys()]; const dirs: number[] = []; while (dirs.length < nd) dirs.push(o.splice(r.int(o.length), 1)[0]); const loot = [0, 0, 0, 0, 0, 0], L = m?.loot ?? 1; loot[F.res] = Math.round((5 + 2.1 * n) * L * (boss ? 1.7 : 1)); loot[2] = Math.round((10 + 5 * n) * L); return { f, name: NIGHT_NAMES[f][(n * 7 + r.int(6)) % 6], mod: m?.id ?? '', dirs, list, loot, pow: B, boss, hard: 0 };
+  };
+  if (boss) { const f = boss === 'drnohryz' ? 0 : boss === 'zernov' ? 1 : 2, o = make(f, ''); o.name = UD[boss].n; return [o]; }
+  if (R.id === 'brod' && !w.endless) return [make(0, '')]; if (fac.length === 1) return [make(fac[0], ''), make(fac[0], r.pick(MODS).id), make(fac[0], 'ticho')];
+  const mods = [...MODS].filter(q => n > 1 || (q.id !== 'mesic' && q.id !== 'boure')), pm = (): string => (n > 1 && r.next() < 0.62 ? mods.splice(r.int(mods.length), 1)[0].id : ''); const out: NightOpt[] = [], order = fac.length === 2 ? [fac[0], fac[1], r.pick(fac)] : [...fac]; for (const f of order) out.push(make(f, pm())); if (fac.length === 2 && out[2].mod === '') out[2] = make(order[2], out[2].f === out[0].f || n < 2 ? 'ticho' : pm() || 'ticho'); const s = [...out].sort((a, b) => a.pow - b.pow); s.forEach((q, i) => { q.hard = i; }); return out;
+}
+export function planNight(w: World, o: NightOpt): Spawn[] {
+  const r = w.rng, out: Spawn[] = [], G = w.day < 2 ? 2 : w.day < 6 ? 3 : 4, gap = (w.day < 3 ? 24 : 27) * TPS, share = G === 2 ? [0.4, 0.6] : G === 3 ? [0.26, 0.33, 0.41] : [0.2, 0.24, 0.26, 0.3];
+  for (let g = 0; g < G; g++) { const L: UKey[] = []; for (const [u, n] of o.list) { const before = share.slice(0, g).reduce((a, b) => a + b, 0), a = Math.round(n * before), b = g === G - 1 ? n : Math.round(n * (before + share[g])), late = UD[u].cost > 6 && n < G; if (late) { if (g >= G - n) L.push(u); } else for (let i = a; i < b; i++) L.push(u); } L.sort((a, b) => UD[b].sp - UD[a].sp); const seen = new Set<number>(); L.forEach((u, i) => { const s = o.dirs[(i + g) % o.dirs.length], q = !seen.has(s); seen.add(s); out.push({ t: g * gap + i * (L.length > 40 ? 3 : 5) + r.int(5), u, s, dx: r.range(-2.4, 2.4), dy: r.range(-2, 2), g, first: q }); }); }
+  if (o.boss) out.push({ t: Math.round((G - 1) * gap + 60), u: o.boss, s: o.dirs[0], dx: 0, dy: 0, g: G - 1 }); return out.sort((a, b) => a.t - b.t);
+}

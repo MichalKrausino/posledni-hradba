@@ -1,0 +1,1 @@
+export default async (page, shot, wait) => { await wait(1500); await shot('u_title'); await page.getByRole('button', { name: 'Tažení' }).click(); await wait(2500); await shot('u_atlas'); await page.locator('.who').click(); await wait(2500); await shot('u_hero'); };

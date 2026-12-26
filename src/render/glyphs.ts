@@ -1,0 +1,11 @@
+// The sheet of small signs that the renderer can stamp over the world: icons of places and goods, digits of damage.
+import { ICON } from '../ui/icons.js';
+import type { Renderer } from './renderer.js';
+const ORDER = ['drevo', 'kamen', 'zlato', 'zelezo', 'krystal', 'zar', 'truhla', 'lebka', 'p_truhla', 'p_vuz', 'p_tabor', 'p_nora', 'p_hnizdo', 'p_menhir', 'p_zajatci', 'oprava', '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '+', '!', 'horda', 'hlubina', 'obri', 'stit', 'uder', 'svetlo', 'hvezda', 'prapor'];
+export const G: Record<string, number> = Object.fromEntries(ORDER.map((k, i) => [k, i]));
+/** Draws the sheet with the game's own typeface and hands it to the graphics card. */
+export function makeGlyphs(r: Renderer): void {
+  const N = 768, C = N / 8, cv = document.createElement('canvas'); cv.width = cv.height = N; const x = cv.getContext('2d', { willReadFrequently: true })!; x.lineJoin = 'round'; x.fillStyle = '#000'; x.fillRect(0, 0, N, N); x.globalCompositeOperation = 'lighter';
+  ORDER.forEach((k, i) => { const cx = (i % 8) * C, cy = Math.floor(i / 8) * C; x.save(); x.beginPath(); x.rect(cx, cy, C, C); x.clip(); if (k.length === 1) { x.font = `800 ${C * 0.92}px "Alegreya Sans", sans-serif`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = C * 0.2; x.strokeStyle = '#0f0'; x.strokeText(k, cx + C / 2, cy + C * 0.54); x.fillStyle = '#0f0'; x.fillText(k, cx + C / 2, cy + C * 0.54); x.fillStyle = '#f00'; x.fillText(k, cx + C / 2, cy + C * 0.54); } else { const p = new Path2D(ICON[k] ?? ICON['p_' + k]), s = (C * 0.72) / 512; x.translate(cx + C * 0.14, cy + C * 0.14); x.scale(s, s); x.lineWidth = 70; x.strokeStyle = '#0f0'; x.stroke(p); x.fillStyle = '#0f0'; x.fill(p); x.fillStyle = '#f00'; x.fill(p); } x.restore(); });
+  const gl = r.gl; gl.deleteTexture(r.glyphs); r.glyphs = gl.createTexture()!; gl.bindTexture(gl.TEXTURE_2D, r.glyphs); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, cv); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+}

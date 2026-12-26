@@ -1,0 +1,11 @@
+node_modules/
+dist/
+site/
+shots/
+art/cache/
+art/bake
+art/look
+art/ground
+art/fxp
+art/*.o
+*.log

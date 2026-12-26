@@ -1,0 +1,6 @@
+export default async (page, shot) => { const J = async (n, f, ...a) => { const t = Date.now(), v = await page.evaluate(f, a); console.log(n, v, Date.now() - t, 'ms'); };
+  const S = (h, reg, d, q = "w.day>=2&&w.phase==='noc'&&w.tick-w.pt>130") => J('start ' + h, q => { start(q[1], q[0], 1, 3); cam.dist = 17; const s = run(q[3]); return s + field(q[2]); }, h, reg, d, q);
+  await S('ratibor', 'brod', 13); await J('n1', () => { horde(['sutak', 'sutak', 'stitoun', 'sutak', 'prakovnik', 'sutak', 'stitoun', 'sutak', 'hromotluk', 'kanec', 'sutak', 'stitoun', 'sutak', 'sutak'], 4.5, 1.3); film(30); return snap(); }); await shot('e1');
+  await S('veleda', 'schody', 13); await J('n3', () => { horde(['mlok', 'mlok', 'mechoun', 'mlok', 'mlok', 'obr', 'mlok', 'san', 'mlok', 'mechoun', 'mlok'], 6.5, 1.3); film(22); skill(0, 0, 5); film(8); return snap(); }); await shot('e2');
+  await S('tisa', 'sine', 13); await J('n4', () => { horde(['blednik', 'blednik', 'plivac', 'blednik', 'druzak', 'blednik', 'rypak', 'blednik', 'roj', 'roj', 'druzak', 'plivac', 'blednik'], 6, 1.3); film(22); skill(1, 0, 4); film(5); return snap(); }); await shot('e3');
+  await S('kovrad', 'hnizdo', 13, "w.phase==='den'&&w.tick>200"); await J('n5', () => { film(10); return snap(); }); await shot('e4'); };

@@ -1,0 +1,4 @@
+export default async ({ js, shot, wait }) => {
+  console.log('UA', await js(async () => navigator.userAgent.slice(-60))); console.log('GL', await js(async () => { const g = app.r.gl; const e = g.getError(); return [e, app.r.stats, g.getParameter(g.VERSION)]; })); await wait(4000); await shot('wk_titul');
+  await js(async () => { app.atlas(); return 1; }); await wait(4000); await shot('wk_atlas'); await js(async () => { app.hero(); return 1; }); await wait(3500); await shot('wk_hero');
+  console.log(await js(async () => { app.battle('sedlo', 'kovrad', 1, false); const w = hra.w; hra.paused++; const B = app.botFor(w); while (!(w.day >= 4 && w.phase === 'noc' && w.tick - w.pt > 260) && w.tick < 30000) { B.step(); w.step(); w.ev.length = 0; } hra.paused--; return w.phase + w.day; })); await wait(6000); await shot('wk_noc'); console.log(await js(async () => [app.r.gl.getError(), app.r.stats, app.r.scale])); };

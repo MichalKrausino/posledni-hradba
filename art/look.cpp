@@ -1,0 +1,5 @@
+#include "preview.h"
+#include "models.h"
+int main(int argc, char** argv) { int S = getenv("S") ? atoi(getenv("S")) : 420; vector<std::pair<string, void (*)(Model&)>> L; for (auto& q : MODELS) for (int i = 1; i < argc; i++) if (q.first == argv[i]) L.push_back(q); bool four = L.size() < 3; int cols = four ? 4 : 6, rows = four ? L.size() : (L.size() * 2 + 5) / 6; if (!four) S = 330; Img im(cols * S, rows * S); int k = 0;
+  for (auto& q : L) { Model m; q.second(m); if (m.foliage) continue; m.bounds(); if (four) { view(im, 0, k * S, S, S, m, 0.5f, 0.12f); view(im, S, k * S, S, S, m, 0.35f, 0.87f); view(im, 2 * S, k * S, S, S, m, PI + 0.5f, 0.5f); view(im, 3 * S, k * S, S, S, m, PI / 2 + 0.25f, 0.3f); k++; } else { view(im, (k % 6) * S, k / 6 * S, S, S, m, 0.45f, 0.35f); k++; view(im, (k % 6) * S, k / 6 * S, S, S, m, 2.6f, 0.85f); k++; } fprintf(stderr, "%s parts %zu\n", q.first.c_str(), m.P.size()); }
+  FILE* f = fopen("/tmp/look.ppm", "wb"); fprintf(f, "P6 %d %d 255\n", im.w, im.h); fwrite(im.d.data(), 1, im.d.size(), f); fclose(f); }
