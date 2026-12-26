@@ -79,7 +79,7 @@ export class Scene {
       case 'mina': if (frac(t * 0.8 + b.id * 0.3) < 0.12) r.light(x, y, 1.6, 0.6, 1.6, 0.3, 0.1); break;
     }
     if (hurt < 0.6 && b.d.k !== 'pasti' && b.k !== 'hradba') { if (Math.random() < dt * (0.7 - hurt) * 9) this.fx.smoke(x + (Math.random() - 0.5) * b.w * 0.6, h + b.d.hgt * 0.7, y + (Math.random() - 0.5) * b.h * 0.5, 0.6, 0.5, 1); if (hurt < 0.35) { if (Math.random() < dt * 16) this.fx.flame(x + (Math.random() - 0.5) * b.w * 0.7, h + b.d.hgt * 0.55, y + b.h * 0.3, 0.36); r.light(x, y + 0.5, 5, 0.9 * fl(b.id), F[0], F[1], F[2]); } }
-    if (b.sh > 0) r.decal(1, x, y, b.w * 0.75 + 0.2, b.h * 0.75 + 0.2, 0, 0.5, 0.7, 1.5, 0.35 * clamp((b.sh / b.mx) * 4, 0, 1), 0.08, 1);
+    if (b.sh > 0) { const q = b.w * 0.75 + 0.2, hit = clamp(1 - (w.tick - b.hurt) / 12, 0, 1); r.decal(1, x, y, q, b.h * 0.75 + 0.2, 0, 0.5, 0.7, 1.5, (0.10 + 0.14 * dark + 0.4 * hit) * clamp((b.sh / b.mx) * 4, 0, 1), 0.055 / q, 1); }
     if (this.showBars && b.hp < b.mx && b.d.k !== 'pasti' && (w.tick - b.hurt < 60 || hurt < 0.5 || this.hint.build)) { const big = b.k === 'tvrz'; r.bar(x, h + b.d.hgt * (b.k === 'hradba' ? 1.2 : 1) + 0.4, y, 6, big ? 76 : b.k === 'hradba' ? 24 : 40, big ? 8 : 6, hurt, -1, hurt > 0.5 ? 0.62 : hurt > 0.25 ? 0.95 : 0.95, hurt > 0.5 ? 0.80 : hurt > 0.25 ? 0.68 : 0.28, hurt > 0.5 ? 0.42 : 0.2, 0.95); }
   }
   private st(id: number, yaw: number): US { let s = this.us.get(id); if (!s) { s = { ph: frac(id * 0.618), clip: '', last: 0, from: 0, bl: 1, yaw, v: 0, seen: 0, st: 0 }; this.us.set(id, s); } return s; }

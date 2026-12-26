@@ -1,0 +1,3 @@
+// Relics, level-ups, the tree, the tray and the choice of a night late in a battle.
+export default async (page, shot, wait) => { const ev = (f, a) => page.evaluate(f, a); await wait(300);
+  await ev(() => { app.battle('hradba', 'veleda', 0, false); }); await wait(600); console.log(await ev(() => { const w = hra.w; hra.paused++; const B = app.botFor(w), R = B.relic?.bind(B); let n = 0; while (!(w.rel.length) && w.tick < 90000 && w.phase !== 'vyhra' && w.phase !== 'prohra') { B.step(); w.step(); w.ev.length = 0; n++; if (w.rel.length) break; } hra.paused--; return `day ${w.day} ${w.phase} rel ${JSON.stringify(w.rel)} offers ${w.offers.length} n ${n}`; })); await wait(500); await ev(() => { app.hud.relic(); }); await wait(700); await shot('w_relikvie'); };

@@ -1,7 +1,8 @@
 // Keeps a complete copy of one version of the game, so that it starts at once and plays without the net.
 const V = '%V%', FILES = %FILES%, NAME = 'hradba-' + V;
 self.addEventListener('install', e => e.waitUntil(caches.open(NAME).then(c => c.addAll(FILES.map(f => new Request(f, { cache: f === './' ? 'reload' : 'default' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('hradba-') && k !== NAME).map(k => caches.delete(k)))).then(() => self.clients.claim())));
+// The version before stays one more time: a battle that is being played still needs its files.
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('hradba-') && k !== NAME).slice(0, -1).map(k => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url);
   if (q.method !== 'GET' || u.origin !== location.origin) return;

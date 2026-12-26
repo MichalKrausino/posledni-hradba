@@ -1,0 +1,3 @@
+export default async (page, shot) => { const J = async (n, f, ...a) => { const t = Date.now(), v = await page.evaluate(f, a); console.log(n, v, Date.now() - t, 'ms'); };
+  await J('start', () => { start('hradba', 'kovrad', 0, 1); return run("w.day>=6 && w.phase==='den'"); }); await J('den', () => { film(16); cam.dist = 24; cam.update(r.time); sc.frame(1, 0.05, cam); return snap(); }); await shot('b6_den');
+  await J('noc', () => { const s = run("w.phase==='noc' && w.tick-w.pt>500"); film(16); cam.dist = 20; cam.update(r.time); sc.frame(1, 0.05, cam); return s + snap(); }); await shot('b6_noc'); };

@@ -24,7 +24,7 @@ vec3 lit(vec3 a, vec3 N, vec3 P, float gloss, float sh, float thin){
   vec3 ld = normalize(vec3(D.x, .22 + .42 * dl, D.y)); l += L * (.42 + .85 * max(0., dot(N, ld)));
   vec3 Vv = normalize(uEye - P); vec3 c = a * l;
   if (gloss > .02) { c += uSunC * (pow(max(dot(N, normalize(uSun + Vv)), 0.), 26.) * gloss * .85 * sh); c += L * (pow(max(dot(N, normalize(ld + Vv)), 0.), 18.) * gloss * 1.1); }
-  float rim = 1. - max(dot(N, Vv), 0.); c += uRimC * (rim * rim * rim * (N.y * .45 + .55)); return c;
+  float rim = 1. - max(dot(N, Vv), 0.); c += uRimC * (rim * rim * rim * (N.y * .45 + .55)) * (thin > .5 ? a * 1.8 : vec3(1.)); return c;
 }
 vec3 fin(vec3 c, vec3 P){
   float d = distance(P, uEye), f = 1. - exp(-max(0., d - uFogP.x) * uFogP.y); f = max(f, uFogP.w * exp(-max(0., P.y + .6) * uFogP.z)); c = mix(c, uFogC, clamp(f, 0., 1.));
