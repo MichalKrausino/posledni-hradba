@@ -51,6 +51,15 @@ function sweep(w: World, tgt: Unit | null): void {
   w.say(n ? 'rana' : 'svih', m.x + sin(m.yaw) * 1.1, m.y + cos(m.yaw) * 1.1, m.yaw, c ? 1 : 0); if (w.pk('k4') && w.combo % 3 === 0 && n) { const x = m.x + sin(m.yaw) * 1.6, y = m.y + cos(m.yaw) * 1.6; w.say('vybuch', x, y, 1.7); w.foes(x, y, 2.1, 0, u => { hurt(w, u, 26 * pow(w), 'ohen', m.id); burn(w, u, 12, 3); }); light(w, x, y, 1.5); }
   const o = w.pois.find(p => !p.done && dist(p.x, p.y, m.x, m.y) < 2.2); void o;
 }
+const push01 = (w: World): number => Math.min(1, Math.sqrt(w.mx * w.mx + w.my * w.my));
+/** He runs where the thumb points: nothing holds, throws or carries him. */
+export const roams = (w: World): boolean => { const m = w.me, t = w.tick; return !m.dead && m.frz <= t && m.stn <= t && !w.jumps.length && !w.dash; };
+/** Where the next step of the run leads. The picture asks too, so that the hero answers the thumb at once. */
+export function stride(w: World): [number, number] {
+  const m = w.me, t = w.tick, l = push01(w); if (l <= 0.12) return [m.x, m.y]; const busy = m.an !== '' && t - m.t0 < m.ad && (m.an === 'zem' || m.an === 'kouzlo'), sp = w.H.sp * w.F.spd * (m.sl > t ? m.slk : 1) * (m.hid > t ? 1.35 : 1) * (w.pk('r3') && inBanner(w, m.x, m.y) ? 1.3 : 1) * (busy ? 0.15 : m.wn && !w.H.shot ? 0.62 : w.H.shot && m.wn ? 0.8 : 1);
+  const a = atan2(w.mx, w.my), s = (sp * Math.min(1, 0.35 + l * 0.75)) / TPS, ux = sin(a) * s, uy = cos(a) * s; let nx = m.x + ux, ny = m.y + uy; if (w.open(nx, ny, 0)) return [nx, ny];
+  if (w.open(nx, m.y, 0) && Math.abs(ux) > 0.012) return [nx, m.y]; if (w.open(m.x, ny, 0) && Math.abs(uy) > 0.012) return [m.x, ny]; nx = m.x; ny = m.y; const side = w.open(m.x + uy, m.y - ux, 0) ? 1 : w.open(m.x - uy, m.y + ux, 0) ? -1 : 0; return side ? [nx + uy * side * 0.7, ny - ux * side * 0.7] : [nx, ny];
+}
 export function stepHero(w: World): void {
   const m = w.me, t = w.tick, F = w.F, H = w.H; for (let i = 0; i < 4; i++) if (w.chg[i] < w.maxChg(i)) { if (--w.cds[i] <= 0) { w.chg[i]++; w.cds[i] = w.chg[i] < w.maxChg(i) ? cdOf(w, i) : 0; if (w.chg[i] === 1) w.say('nabito', m.x, m.y, i); } }
   if (m.dead) { if (w.reborn && t >= w.reborn && w.phase !== 'prohra') w.revive(); return; } if ((w.fx.sht ?? 0) < t) m.sh = 0; if (t % 5 === 0) { if (m.bu > t) hurt(w, m, m.bd * 0.18, 'ohen', 0); if (m.dead) return; } if (t % 20 === 0) { const calm = t - (w.fx.bol ?? -999) > 5 * TPS; m.hp = Math.min(m.mx, m.hp + m.mx * (F.regen + (calm ? (w.dark ? 0.02 : 0.09) : 0) + (dist(m.x, m.y, w.M.kx, w.M.ky) < 5 && calm ? 0.05 : 0))); if (w.hero === 'veleda' && w.pk('v6')) w.foes(m.x, m.y, 2.4, 0, u => { hurt(w, u, 26 * w.pk('v6') * pow(w), 'runa', m.id, false, true); }); }
@@ -64,8 +73,8 @@ export function stepHero(w: World): void {
   /* charge through the crowd */
   if (w.dash) { const D = w.dash, s = 6.6 / T(0.42); for (let q = 0; q < 2; q++) { const X = m.x + D.x * s * 0.5, Y = m.y + D.y * s * 0.5; if (w.open(X, Y, 0)) { m.x = X; m.y = Y; } } w.foes(m.x, m.y, 1.35, 0, u => { if (D.hit.includes(u.id) || (u.d.fly && u.z > 2)) return; D.hit.push(u.id); hurt(w, u, 58 * pow(w) * (w.pk('r7') ? 1.5 : 1), 'sek', m.id, true); push(u, u.x - m.x + D.x * 0.6, u.y - m.y + D.y * 0.6, 0.75); if (w.pk('r7')) stun(w, u, 1.2); }); m.yaw = atan2(D.x, D.y); if (--D.n <= 0) { w.dash = null; m.an = ''; } return; }
   /* running */
-  const l = Math.min(1, Math.sqrt(w.mx * w.mx + w.my * w.my)), busy = m.an !== '' && t - m.t0 < m.ad && (m.an === 'zem' || m.an === 'kouzlo'), wh = (w.fx.vichr ?? 0) > t; if (m.an && t - m.t0 >= m.ad) m.an = ''; let sp = H.sp * F.spd * (m.sl > t ? m.slk : 1) * (m.hid > t ? 1.35 : 1) * (w.pk('r3') && inBanner(w, m.x, m.y) ? 1.3 : 1) * (busy ? 0.15 : m.wn && !H.shot ? 0.62 : H.shot && m.wn ? 0.8 : 1);
-  if (l > 0.12) { const a = atan2(w.mx, w.my), s = (sp * Math.min(1, 0.35 + l * 0.75)) / TPS, ux = sin(a) * s, uy = cos(a) * s; let nx = m.x + ux, ny = m.y + uy; if (!w.open(nx, ny, 0)) { if (w.open(nx, m.y, 0) && Math.abs(ux) > 0.012) ny = m.y; else if (w.open(m.x, ny, 0) && Math.abs(uy) > 0.012) nx = m.x; else { nx = m.x; ny = m.y; const side = w.open(m.x + uy, m.y - ux, 0) ? 1 : w.open(m.x - uy, m.y + ux, 0) ? -1 : 0; if (side) { nx += uy * side * 0.7; ny -= ux * side * 0.7; } } } m.x = nx; m.y = ny; if (!m.wn || !H.shot) m.yaw = turnTo(m.yaw, a, m.wn ? 0.12 : 0.55); }
+  const l = push01(w), busy = m.an !== '' && t - m.t0 < m.ad && (m.an === 'zem' || m.an === 'kouzlo'), wh = (w.fx.vichr ?? 0) > t; if (m.an && t - m.t0 >= m.ad) m.an = '';
+  if (l > 0.12) { [m.x, m.y] = stride(w); if (!m.wn || !H.shot) m.yaw = turnTo(m.yaw, atan2(w.mx, w.my), m.wn ? 0.12 : 0.55); }
   shove(w, m); if (!w.open(m.x, m.y, 0)) w.unstick(m);
   if (wh) { if (t % 6 === 0) { let hit = false; w.foes(m.x, m.y, 2.9 * F.rng, 0, u => { if (u.d.fly && u.z > 2.4) return; hit = true; const got = hurt(w, u, 30 * pow(w) * F.dmg * 0.85, 'sek', m.id); if (w.pk('r4')) m.hp = Math.min(m.mx, m.hp + got * 0.035 * w.pk('r4')); if (w.pk('r8')) push(u, m.x - u.x, m.y - u.y, 0.22); else push(u, u.x - m.x, u.y - m.y, 0.08); }); w.say('vichrsek', m.x, m.y, hit ? 1 : 0); } if (m.an !== 'toc') { m.an = 'toc'; m.t0 = t; m.ad = (w.fx.vichr ?? 0) - t; } return; }
   /* striking */

@@ -25,6 +25,8 @@ export class Guide {
     ]; if (!first) { this.steps = [{ id: 'vyber', when: () => day() && w.opts.length > 1 && w.pick < 0 && !P.seen.vyber, ic: 'mesic', t: 'Tady si noc vybíráš sám.', s: 'Podle ní přijdou jiní nepřátelé a jiná kořist: železo, krystal, nebo žár.', ptr: () => (b.mode === 'stav' ? null : hud.call), done: () => { if (w.pick >= 0 || !day()) { P.seen.vyber = 1; keep(); return true; } return false; } }]; this.on = P.set.hints; }
   }
   did(k: string): void { this.did0.add(k); }
+  /** Something has to be built before the first night, so its button stays quiet. */
+  get early(): boolean { return this.on && this.cur?.id !== 'noc' && this.steps.some(s => s.id === 'noc'); }
   free(): void { this.box.remove(); this.ptr.remove(); }
   private stop(): void { this.on = false; P.seen.pruvodce = 1; keep(); this.box.hidden = this.ptr.hidden = true; this.target = null; this.b.sc.hint.mark = null; }
   frame(): void {

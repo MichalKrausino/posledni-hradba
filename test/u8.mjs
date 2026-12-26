@@ -1,0 +1,3 @@
+// The three menus and a battle at the full sharpness of a phone.
+export default async (page, shot, wait) => { const ev = (f, a) => page.evaluate(f, a); await wait(2500); await shot('x_titul'); await ev(() => app.atlas()); await wait(2500); await shot('x_mapa'); await ev(() => app.hero()); await wait(2500); await shot('x_hrdina');
+  await ev(() => { app.battle('hradba', 'ratibor', 0, false); }); await wait(700); await ev(() => { const w = hra.w; hra.paused++; const B = app.botFor(w); while (!(w.day >= 6 && w.phase === 'noc' && w.tick - w.pt > 600) && w.tick < 60000) { B.step(); w.step(); w.ev.length = 0; } hra.paused--; }); await wait(3500); await shot('x_bitva'); };

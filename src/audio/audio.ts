@@ -1,4 +1,5 @@
 // Music that follows the battle and sounds that know where they happened.
+import { get } from '../render/assets.js';
 import type { Ev, World } from '../sim/world.js';
 import { clamp, dist } from '../core/math.js';
 import { LOOP_AT, SOUNDS, TUNES } from './table.js';
@@ -12,7 +13,7 @@ class Audio2 {
   unlock(): void {
     if (this.c) { if (this.c.state !== 'running' && !this.off) void this.c.resume().catch(() => {}); return; } const A = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext; if (!A) return; try { const c = (this.c = new A({ latencyHint: 'interactive' })), lim = c.createDynamicsCompressor(); lim.threshold.value = -9; lim.ratio.value = 7; lim.attack.value = 0.004; lim.release.value = 0.16; lim.knee.value = 8; this.out = c.createGain(); this.mus = c.createGain(); this.sfx = c.createGain(); this.duck = c.createGain(); this.mus.connect(this.duck); this.duck.connect(this.out); this.sfx.connect(this.out); this.out.connect(lim); lim.connect(c.destination); this.level(this.vm, this.vs); void c.resume().catch(() => {}); void this.load('zvuky').then(b => { this.bank = b; }).catch(() => {}); } catch { this.c = null; }
   }
-  private bytes(n: string): Promise<ArrayBuffer> { let p = this.raw.get(n); if (!p) { p = fetch(this.base + n + '.m4a').then(r => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }); this.raw.set(n, p); p.catch(() => this.raw.delete(n)); } return p; }
+  private bytes(n: string): Promise<ArrayBuffer> { let p = this.raw.get(n); if (!p) { p = get(this.base + n + '.m4a').then(r => r.arrayBuffer()); this.raw.set(n, p); p.catch(() => this.raw.delete(n)); } return p; }
   private async load(n: string): Promise<AudioBuffer> { const b = await this.bytes(n); this.raw.delete(n); return this.c!.decodeAudioData(b); }
   private need(n: string): AudioBuffer | null { const b = this.buf.get(n); if (b) return b; if (!this.wait.has(n) && this.c) { this.wait.add(n); this.load(n).then(q => { this.buf.set(n, q); }).catch(() => {}).finally(() => this.wait.delete(n)); } return null; }
   /** Lets go of tunes that are not coming back soon. */

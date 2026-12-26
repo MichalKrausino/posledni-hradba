@@ -69,7 +69,7 @@ void main(){
 #endif
   vP = w; vUV = aUV; vC = aC; vI = iC; vT = iD; gl_Position = uVP * vec4(w, 1.);
 #ifdef XRAY
-  vec4 n = uVP * vec4(w + normalize(uEye - w) * 1.9, 1.); gl_Position.z = n.z / n.w * gl_Position.w;
+  vec4 n = uVP * vec4(w + normalize(uEye - w) * .7, 1.); gl_Position.z = n.z / n.w * gl_Position.w;
 #endif
 }`, HEAD + D + (o.depth ? `
 void main(){}` : `
@@ -86,7 +86,7 @@ uniform sampler2D uCol, uNrm;
 ` + LIGHT + `
 void main(){
 #ifdef XRAY
-  O = vec4(vT.rgb, .34); return;
+  vec3 q = normalize(cross(dFdx(vP), dFdy(vP))); float f = 1. - abs(dot(q, normalize(uEye - vP))); O = vec4(vT.rgb * (.75 + .6 * f), .36 + .52 * f); return;
 #endif
 #ifdef FADE
   if (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) > vI.w) discard;
@@ -204,4 +204,13 @@ export const NRM_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS; void
 export const BRIGHT_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS; uniform vec2 uPx; void main(){ vec3 s = vec3(0.); for (int i = 0; i < 4; i++) { vec4 c = texture(uS, vU + (vec2(i & 1, i >> 1) * 2. - 1.) * uPx); float l = max(c.r, max(c.g, c.b)); s += c.rgb * c.rgb * (c.a * 1.6 + smoothstep(.93, 1., l) * .22); } O = vec4(s * .25, 1.); }`;
 export const DOWN_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS; uniform vec2 uPx; void main(){ vec3 s = texture(uS, vU).rgb * 4.; s += texture(uS, vU + uPx * vec2(1.)).rgb + texture(uS, vU - uPx * vec2(1.)).rgb + texture(uS, vU + uPx * vec2(1., -1.)).rgb + texture(uS, vU + uPx * vec2(-1., 1.)).rgb; O = vec4(s / 8., 1.); }`;
 export const UP_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS; uniform vec2 uPx; uniform float uK; void main(){ vec3 s = texture(uS, vU + vec2(-uPx.x * 2., 0.)).rgb + texture(uS, vU + vec2(uPx.x * 2., 0.)).rgb + texture(uS, vU + vec2(0., uPx.y * 2.)).rgb + texture(uS, vU + vec2(0., -uPx.y * 2.)).rgb; s += 2. * (texture(uS, vU + uPx).rgb + texture(uS, vU - uPx).rgb + texture(uS, vU + uPx * vec2(1., -1.)).rgb + texture(uS, vU + uPx * vec2(-1., 1.)).rgb); O = vec4(s / 12. * uK, 1.); }`;
-export const COMP_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS, uB; uniform vec4 uVig; uniform vec3 uGrade; uniform vec4 uFlash; uniform float uBl; void main(){ vec3 c = texture(uS, vU).rgb; vec3 b = texture(uB, vU).rgb; c = c * c + b * uBl; c = sqrt(c); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, uGrade.x); c = mix(c, c * c * (3. - 2. * c), uGrade.y); vec2 q = vU * 2. - 1.; float v = dot(q * vec2(.75, .9), q * vec2(.75, .9)); c *= 1. - uVig.w * smoothstep(.35, 1.5, v); c = mix(c, uVig.rgb, smoothstep(.45, 1.35, v) * uFlash.w); c += uFlash.rgb; O = vec4(c, 1.); }`;
+/** Quarter-size copy of the picture for the soft far and near edges. */
+export const SOFT_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS; uniform vec2 uPx; void main(){ vec3 s = vec3(0.); for (int i = 0; i < 4; i++) s += texture(uS, vU + (vec2(i & 1, i >> 1) * 2. - 1.) * uPx).rgb; O = vec4(s * .25, 1.); }`;
+/** Last touch: crisp middle, soft edges as through a real lens, glow, colour of the hour, darker corners. */
+export const COMP_FS = HEAD + `in vec2 vU; out vec4 O; uniform sampler2D uS, uB, uD; uniform vec4 uVig, uFlash, uTilt; uniform vec3 uGrade; uniform vec2 uPx; uniform float uBl, uSharp;
+void main(){
+  vec3 c = texture(uS, vU).rgb, n = texture(uS, vU + vec2(0., uPx.y)).rgb, s = texture(uS, vU - vec2(0., uPx.y)).rgb, e = texture(uS, vU + vec2(uPx.x, 0.)).rgb, w = texture(uS, vU - vec2(uPx.x, 0.)).rgb, m = n + s + e + w;
+  float mn = min(c.g, min(min(n.g, s.g), min(e.g, w.g))), mx = max(c.g, max(max(n.g, s.g), max(e.g, w.g))), a = sqrt(clamp(min(mn, 1. - mx) / max(mx, .004), 0., 1.)) * uSharp; vec3 h = clamp((c - m * a) / (1. - 4. * a), 0., 1.);
+  float k = uTilt.x * smoothstep(uTilt.y, 1.02, vU.y) + uTilt.z * smoothstep(uTilt.w, -.02, vU.y); c = k > .002 ? mix(mix(h, m * .25, min(1., k * 3.)), texture(uD, vU).rgb, clamp(k * 1.35 - .15, 0., 1.)) : h;
+  vec3 b = texture(uB, vU).rgb; c = c * c + b * uBl; c = sqrt(c); float l = dot(c, vec3(.3, .55, .15)); c = mix(vec3(l), c, uGrade.x); c = mix(c, c * c * (3. - 2. * c), uGrade.y); vec2 q = vU * 2. - 1.; float v = dot(q * vec2(.75, .9), q * vec2(.75, .9)); c *= 1. - uVig.w * smoothstep(.35, 1.5, v); c = mix(c, uVig.rgb, smoothstep(.45, 1.35, v) * uFlash.w); c += uFlash.rgb; O = vec4(c, 1.);
+}`;
